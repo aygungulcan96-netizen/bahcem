@@ -199,7 +199,7 @@ digery:{ad:'Diğer, yaprak döken',g:{leaf:0x6f9a45,h:2.7,r:1.2,trunk:.12},is:[]
 diger:{ad:'Diğer',g:{leaf:0x5f8f45,ever:1,h:2.4,r:1.2,trunk:.14},is:[T('b','buda',[2,3],'Kuru dal temizliği',['Türünü Claude’a yaz, sana özel takvimi eklesin. O zamana dek yalnız kuru ve kırık dalı al.'],{dia:'hafif'}),kisSulama('s',[6,7,8,9],'Yaz sulaması',['Parmağını toprağa sok: 5 cm altı kuruysa derin sula.'])]}
 };
 TUR.digery.is=TUR.diger.is;TUR.asmatel.is=TUR.asma.is;TUR.salkimtel.is=TUR.salkim.is;TIP.ekim='Ekim';IKON.ekim='<path d="M3 20h18M12 20v-8M12 12c-4 0-6-2-6-6 4 0 6 2 6 6zM12 10c0-4 2-6 6-6 0 4-2 6-6 6z"/>';
-const BOLGE={on:'Ön bahçe',sol:'Sol yan',sag:'Sağ yan',arka:'Arka bahçe'};
+const BOLGE={on:'Ön bahçe',sol:'Sol yan',sag:'Sağ yan',arka:'Arka bahçe',dis:'Arka duvar dışı'};
 const RENK=[0x2e5f8f,0xb0425a];
 </script>
 <script src="three.min.js"></script>
@@ -213,7 +213,9 @@ const icinde=(x,z)=>{let c=false;for(let i=0,j=ARSA.length-1;i<ARSA.length;j=i++
 const evde=(x,z,p=.5)=>EV.some(e=>x>e[0]-p&&x<e[1]+p&&z>e[2]-p&&z<e[3]+p);
 const engel=(x,z)=>evde(x,z)||YATAK.some(y=>Math.hypot(x-y[0],z-y[1])<y[2]+.3)||(Math.abs(x+7.6)<1.7&&Math.abs(z-10.4)<1.2)||(Math.abs(z-18.4)<.45&&(x<10.9||x>13.3))||(Math.abs(x-7.6)<1.1&&Math.abs(z-17.2)<.6);
 const gezilir=(x,z)=>icinde(x,z)||(x>1.5&&x<13.4&&z>18.2&&z<20.3);
-const bolgeOf=(x,z)=>z<-12.6?'arka':x>11.6&&z<10.4?'sag':x<-9.2&&z<-.2?'sol':'on';
+const kenar=(x,z)=>Math.min(...[0,1].map(i=>{const[a,b]=ARSA[i],[c,d]=ARSA[i+1],u=Math.max(0,Math.min(1,((x-a)*(c-a)+(z-b)*(d-b))/((c-a)**2+(d-b)**2)));return Math.hypot(x-a-u*(c-a),z-b-u*(d-b))}));
+const disari=(x,z)=>{if(icinde(x,z)||x<-11.5||x>15.6||z>-15)return false;const k=kenar(x,z);return k>.5&&k<5.2},dikilir=(x,z)=>gezilir(x,z)||disari(x,z);
+const bolgeOf=(x,z)=>disari(x,z)?'dis':z<-12.6?'arka':x>11.6&&z<10.4?'sag':x<-9.2&&z<-.2?'sol':'on';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const now=new Date(),M0=now.getMonth()+1,Y0=now.getFullYear();
@@ -311,7 +313,7 @@ const bos=()=>`<h2>Bahçen henüz boş</h2><p>İlk ağacını ekle; bakım takvi
 let hz;function ipucu(s,b,f,kal){const H=$('#hint');clearTimeout(hz);H.hidden=false;H.firstElementChild.textContent=s;const x=$('#hbtn');x.hidden=!b;x.textContent=b||'';x.onclick=()=>{H.hidden=true;f&&f()};if(!kal)hz=setTimeout(()=>H.hidden=true,6000)}
 function yenile(){const a=document.activeElement;if(!(a&&/^[fae]-/.test(a.id)))ciz(true);W3&&W3.sync()}
 function sec(id){sel=id;adding=false;if(id){$('#panel').classList.remove('low');W3&&W3.size()}ciz();W3&&(id?W3.focus(plants.find(p=>p.id===id)):0)}
-const bosYer=b=>{let en=[0,14],d=-9;for(let i=0;i<900;i++){const x=-16+Math.random()*31,z=-20.5+Math.random()*38.5;if(bolgeOf(x,z)!==b||!icinde(x,z)||evde(x,z,.9)||engel(x,z))continue;const m=Math.min(6,...plants.map(p=>Math.hypot(p.x-x,p.z-z)));if(m>d){d=m;en=[x,z]}}return en.map(v=>+v.toFixed(1))};
+const bosYer=b=>{if(b==='dis'){let en=[3.5,-19.8],d=-9;for(let i=0;i<900;i++){const x=-10+Math.random()*24,z=-25+Math.random()*9;if(!disari(x,z)||kenar(x,z)<1.4||kenar(x,z)>3.5)continue;const m=Math.min(6,...plants.map(p=>Math.hypot(p.x-x,p.z-z)));if(m>d){d=m;en=[x,z]}}return en.map(v=>+v.toFixed(1))}let en=[0,14],d=-9;for(let i=0;i<900;i++){const x=-16+Math.random()*31,z=-20.5+Math.random()*38.5;if(bolgeOf(x,z)!==b||!icinde(x,z)||evde(x,z,.9)||engel(x,z))continue;const m=Math.min(6,...plants.map(p=>Math.hypot(p.x-x,p.z-z)));if(m>d){d=m;en=[x,z]}}return en.map(v=>+v.toFixed(1))};
 let tasi=false;const tasiBit=()=>{tasi=false;$('#tsi').setAttribute('aria-pressed',false);$('#panel').classList.remove('low');W3&&(W3.size(),W3.home());ciz(true)};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.m){ay=+d.m;ciz();W3&&W3.sync();$('#months [aria-pressed=true]').scrollIntoView({block:'nearest',inline:'center'})}
@@ -368,7 +370,7 @@ function sahne(){
  const disk=(r,m,y)=>{const o=new THREE.Mesh(new THREE.CircleGeometry(r,72),m);o.rotation.x=-Math.PI/2;o.position.y=y;o.receiveShadow=true;S.add(o);return o};
 
  disk(190,uzak,-.12);const sekil=(pts,m,y)=>{const h=new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],-p[1]))),o=new THREE.Mesh(new THREE.ShapeGeometry(h),m);o.rotation.x=-Math.PI/2;o.position.y=y;o.receiveShadow=true;S.add(o);return o};
- sekil(ARSA,yer,0);
+ sekil(ARSA,yer,0);sekil([[-10.9,-21],[5.5,-17],[15.6,-15.2],[16.6,-20.4],[6.6,-22.2],[-12,-26.4]],yer,-.02);
  const q=rnd('tepe'),kum=mat(0xdccdb0),tasz=mat(0xe9dfca);
  for(let i=0;i<16;i++){const a=i/16*6.283+q()*.3,R_=98+q()*28,o=add(S,G.s,uzak,Math.cos(a)*R_,-3,Math.sin(a)*R_,20+q()*16,8+q()*9,18+q()*10);o.castShadow=false}
  /* yol, kuzeydeki toprak yol */
@@ -503,7 +505,7 @@ function sahne(){
  const rota=(a,b)=>{const s=hc(a.x,a.z),e=hc(b.x,b.z),on=new Int32Array(NX*NZ).fill(-1),k=[s];on[s]=s;for(let i=0;i<k.length&&on[e]<0;i++){const c=k[i],x=c%NX;for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const n=c+dx+dz*NX;if(x+dx<0||x+dx>=NX||n<0||n>=NX*NZ||izg[n]||on[n]>=0||(dx&&dz&&(izg[c+dx]||izg[c+dz*NX])))continue;on[n]=c;k.push(n)}}
   if(on[e]<0)return[b.clone()];const y=[];for(let c=e;c!==s;c=on[c])y.unshift(V(OX+c%NX+.5,0,OZ+(c/NX|0)+.5));y.push(b.clone());const z=[];let p=a,i=0;while(i<y.length){let j=y.length-1;while(j>i&&!acik(p,y[j]))j--;z.push(y[j]);p=y[j];i=j+1}return z};
  const isAl=w=>{const l=isler().filter(x=>kim(x.t.t)===w.i&&!done[x.k]);if(!l.length){w.is=null;w.h_=w.k.p.clone();return}w.no%=l.length;w.is=l[w.no++];const o=w.is.p,g=tur(o).g,b=+o.b||1;if(g.form==='lawn'){w.h_=V(o.x-3.6,0,o.z-2.2);return}
-  const yt=YATAK.find(y=>Math.hypot(o.x-y[0],o.z-y[1])<.8),d=yt?yt[2]+.55:g.form==='pergola'?2.5*b:g.form==='cit'?1.5:g.form==='tel'?1.25:g.form==='yatak'?3.6:Math.max(1.25,g.r*b*.95);let en=null,ep=-1e9;for(let i=0;i<16;i++){const a=i/16*6.283+w.i*.13,x=o.x+Math.cos(a)*d,z=o.z+Math.sin(a)*d;if(!gezilir(x,z)||engel(x,z))continue;const p=-Math.abs(Math.atan2(Math.sin(a-w.i*1.05),Math.cos(a-w.i*1.05)))-(Math.min(9,...plants.filter(q=>q!==o).map(q=>Math.hypot(q.x-x,q.z-z)))<1?2:0);if(p>ep){ep=p;en=V(x,0,z)}}w.h_=en||V(o.x,0,o.z)};
+  const yt=YATAK.find(y=>Math.hypot(o.x-y[0],o.z-y[1])<.8),d=yt?yt[2]+.55:g.form==='pergola'?2.5*b:g.form==='cit'?1.5:g.form==='tel'?1.25:g.form==='yatak'?3.6:Math.max(1.25,g.r*b*.95);let en=null,ep=-1e9;for(let i=0;i<16;i++){const a=i/16*6.283+w.i*.13,x=o.x+Math.cos(a)*d,z=o.z+Math.sin(a)*d;if(!gezilir(x,z)||engel(x,z))continue;const p=-Math.abs(Math.atan2(Math.sin(a-w.i*1.05),Math.cos(a-w.i*1.05)))-(Math.min(9,...plants.filter(q=>q!==o).map(q=>Math.hypot(q.x-x,q.z-z)))<1?2:0);if(p>ep){ep=p;en=V(x,0,z)}}if(!en){const c=hc(o.x,o.z);en=V(OX+c%NX+.5,0,OZ+(c/NX|0)+.5)}w.h_=en};
  const git=w=>{isAl(w);w.tt=w.is?(w.is.t.t==='ekim'?'gubre':w.is.t.t):'';for(const t in w.al_)w.al_[t].forEach(o=>o.visible=t===w.tt);w.d='yuru';w.ti=0;w.yol=calm?[w.h_]:rota(w.g.position,w.h_);if(calm){w.g.position.copy(w.h_);var_(w)}};
  function var_(w){w.d=w.is?'is':'otur';w.ti=0;if(w.is){w.g.rotation.y=Math.atan2(w.is.p.x-w.g.position.x,w.is.p.z-w.g.position.z)}else{w.g.position.copy(w.k.p);w.g.rotation.y=w.k.r}}
  function poz(w,t,dt){const s=Math.sin,q_=(o,x,z=0)=>{o.rotation.x+=(x-o.rotation.x)*Math.min(1,dt*9);o.rotation.z+=(z-o.rotation.z)*Math.min(1,dt*9)},[A,a]=w.al,[B,b]=w.ar,[K,k]=w.bl,[N,n]=w.br,f=calm?0:t+w.ph;w.ti+=dt;let by=0,bt=0;
@@ -555,12 +557,12 @@ function sahne(){
  const rc=new THREE.Raycaster(),ms=new THREE.Vector2(),zem=new THREE.Plane(V(0,1,0),0);let dn=null,tut=null;
  const isin=e=>{ms.set(e.clientX/W_*2-1,1-e.clientY/H_*2);rc.setFromCamera(ms,C)};
  st.addEventListener('pointerdown',e=>{if(!tasi||tut)return;isin(e);const v=V();if(!rc.ray.intersectPlane(zem,v))return;let en=null,d=2.6;P.forEach((o,id)=>{const lawn=o.userData.cim,m=Math.hypot(o.position.x-v.x,o.position.z-v.z)+(lawn?.8:0);if(m<d){d=m;en=o}});const h=rc.intersectObjects([...P.values()].filter(o=>!o.userData.cim),true)[0];if(h){let o=h.object;while(o.parent!==S)o=o.parent;en=o}if(en){tut={o:en,x:en.position.x-v.x,z:en.position.z-v.z,id:e.pointerId};O.enabled=false}},true);
- addEventListener('pointermove',e=>{if(!tut||e.pointerId!==tut.id)return;isin(e);const v=V();if(rc.ray.intersectPlane(zem,v)){const x=v.x+tut.x,z=v.z+tut.z;if(gezilir(x,z)&&!evde(x,z,.2))tut.o.position.set(x,0,z)}});
+ addEventListener('pointermove',e=>{if(!tut||e.pointerId!==tut.id)return;isin(e);const v=V();if(rc.ray.intersectPlane(zem,v)){const x=v.x+tut.x,z=v.z+tut.z;if(dikilir(x,z)&&!evde(x,z,.2))tut.o.position.set(x,0,z)}});
  const birak=e=>{if(!tut||e.pointerId!==tut.id)return;const o=tut.o,p=plants.find(x=>x.id===o.userData.id);tut=null;setTimeout(()=>O.enabled=true,30);if(!p)return;const x=+o.position.x.toFixed(1),z=+o.position.z.toFixed(1);if(x===p.x&&z===p.z)return;p.x=x;p.z=z;p.bolge=bolgeOf(x,z);pyaz(p);sync();ipucu(p.ad+' yeni yerinde.','Bitti',tasiBit,1)};addEventListener('pointerup',birak);addEventListener('pointercancel',birak);
  R.domElement.addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY];uc=null;izle=null});
  R.domElement.addEventListener('wheel',()=>{uc=null;izle=null},{passive:true});
  R.domElement.addEventListener('pointerup',e=>{if(tasi||!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>7)return;ms.set(e.clientX/W_*2-1,1-e.clientY/H_*2);rc.setFromCamera(ms,C);
-  if(moving){const v=V();if(rc.ray.intersectPlane(new THREE.Plane(Y,0),v)){if(!gezilir(v.x,v.z)||evde(v.x,v.z)){ipucu('Evin dışında, bahçenin içinde bir yere dokun.','Vazgeç',()=>moving=null,1);return}const p=plants.find(x=>x.id===moving);moving=null;$('#panel').classList.remove('low');size();if(!p)return;p.x=+v.x.toFixed(1);p.z=+v.z.toFixed(1);p.bolge=bolgeOf(v.x,v.z);pyaz(p);sync();ciz(true);ipucu(p.ad+' yeni yerinde.')}return}
+  if(moving){const v=V();if(rc.ray.intersectPlane(new THREE.Plane(Y,0),v)){if(!dikilir(v.x,v.z)||evde(v.x,v.z)){ipucu('Buraya dikilmiyor. Bahçenin içine ya da ön ve arka duvarın hemen dışına dokun.','Vazgeç',()=>moving=null,1);return}const p=plants.find(x=>x.id===moving);moving=null;$('#panel').classList.remove('low');size();if(!p)return;p.x=+v.x.toFixed(1);p.z=+v.z.toFixed(1);p.bolge=bolgeOf(v.x,v.z);pyaz(p);sync();ciz(true);ipucu(p.ad+' yeni yerinde.')}return}
   const w=rc.intersectObjects(W.map(x=>x.g),true)[0];if(w){let o=w.object;while(o.parent!==S)o=o.parent;return follow(W.findIndex(x=>x.g===o))}
   const h=rc.intersectObjects([...P.values()],true)[0];if(h){let o=h.object;while(o.parent!==S)o=o.parent;sec(o.userData.id)}});
  function sync(){const imza=p=>[p.tur,p.x,p.z,p.b].join();const var2=new Set(plants.map(p=>p.id));
