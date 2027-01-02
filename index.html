@@ -24,6 +24,7 @@ h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;line-height:1.05;margin:
 .lb.due{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
 .lb.w{background:#fff8e8;color:#23301f;border-color:#c89a3f}
 .lb.w b{font-weight:600}
+.gece .lb.z{color:#eef2e6!important;text-shadow:0 0 6px #000a,0 0 2px #000a!important}
 .lb.z{background:none;border:0;color:#2c3a22;font:700 19px "Cormorant Garamond",Georgia,serif;text-shadow:0 0 6px #fff8,0 0 2px #fff8}
 #cam{position:fixed;right:12px;top:12px;display:flex;gap:6px;z-index:3}
 #cam button{height:44px;min-width:44px;padding:0 12px;border-radius:10px;background:#14291ee6;border:1px solid #e3bd6c66;font-weight:500}
@@ -236,7 +237,7 @@ const pyaz=p=>{const {id,...v}=p;yaz('plants/'+id,v)};
 async function yukle(){
  let d=null;try{d=JSON.parse(localStorage.getItem(LS))}catch{}
  if(!d||!Array.isArray(d.plants)){try{d=await(await fetch('bahcem.json')).json()}catch{d=null}}
- if(d)al(d);ready=true;yerel();yenile();havaAl();setInterval(havaAl,9e5);document.addEventListener('visibilitychange',()=>document.hidden||havaAl())
+ if(d)al(d);ready=true;yerel();yenile();havaAl();setInterval(havaAl,3e5);document.addEventListener('visibilitychange',()=>document.hidden||havaAl())
 }
 function al(d){plants=d.plants.filter(p=>p&&p.id&&isFinite(p.x)&&isFinite(p.z)).map(p=>({...p,id:String(p.id),ad:String(p.ad||''),x:+p.x,z:+p.z}));done=d.done&&typeof d.done==='object'?d.done:{};if(d.ekip&&Array.isArray(d.ekip.ad)&&d.ekip.is)ekip={ad:d.ekip.ad.slice(0,2).map(String),is:d.ekip.is}}
 /* ---- hava: Open-Meteo, olmazsa Norveç Meteoroloji ---- */
@@ -247,12 +248,12 @@ document.addEventListener('click',e=>{if(!e.target.closest('[data-kon]'))return;
 const wmo=c=>c===0?'clear':c===1?'mostly_clear':c===2?'partly_cloudy':c===3?'cloudy':c<50?'fog':c<60?'drizzle':c===65||c===82?'heavy_rain':c===66||c===67?'sleet':c<70?'rain':c<78||c===85||c===86?'snow':c<83?'rain':'thunderstorm';
 const bul=c=>c<25?'clear':c<60?'partly_cloudy':'cloudy',ort=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:100;
 const cek=async u=>{const a=new AbortController(),z=setTimeout(()=>a.abort(),15000);try{const c=await fetch(u,{signal:a.signal});if(!c.ok)throw c.status;return await c.json()}finally{clearTimeout(z)}};
-async function anaHava(){const d=await cek(`https://api.open-meteo.com/v1/forecast?latitude=${KO[0]}&longitude=${KO[1]}&current=temperature_2m,weather_code&hourly=cloud_cover&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_gusts_10m_max&forecast_days=8&timezone=Europe%2FIstanbul`),g=d.daily;
- return{simdi:{t:d.current.temperature_2m,k:wmo(d.current.weather_code)},gun:g.time.map((t,i)=>({d:t,k:wmo(g.weather_code[i]),gk:bul(ort(d.hourly.cloud_cover.filter((_,j)=>d.hourly.time[j].startsWith(t)&&+d.hourly.time[j].slice(11,13)<7))),min:g.temperature_2m_min[i],max:g.temperature_2m_max[i],mm:g.precipitation_sum[i]||0,yag:g.precipitation_probability_max[i],ruz:g.wind_gusts_10m_max[i]||0}))}}
+async function anaHava(){const d=await cek(`https://api.open-meteo.com/v1/forecast?latitude=${KO[0]}&longitude=${KO[1]}&current=temperature_2m,weather_code,cloud_cover,precipitation&hourly=cloud_cover&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_gusts_10m_max&forecast_days=8&timezone=Europe%2FIstanbul`),g=d.daily;
+ return{simdi:{t:d.current.temperature_2m,k:d.current.weather_code>50&&d.current.precipitation<.25?bul(d.current.cloud_cover):wmo(d.current.weather_code)},gun:g.time.map((t,i)=>({d:t,k:wmo(g.weather_code[i]),gk:bul(ort(d.hourly.cloud_cover.filter((_,j)=>d.hourly.time[j].startsWith(t)&&+d.hourly.time[j].slice(11,13)<7))),min:g.temperature_2m_min[i],max:g.temperature_2m_max[i],mm:g.precipitation_sum[i]||0,yag:g.precipitation_probability_max[i],ruz:g.wind_gusts_10m_max[i]||0}))}}
 async function yedekHava(){const d=await cek(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${KO[0]}&lon=${KO[1]}`),f=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}),m={};
  const l=d.properties.timeseries.map(x=>{const p=f.format(new Date(x.time)),n=x.data.next_1_hours||x.data.next_6_hours;return{d:p.slice(0,10),h:+p.slice(11,13),i:x.data.instant.details,mm:n?.details?.precipitation_amount||0}});l.forEach(x=>(m[x.d]=m[x.d]||[]).push(x));
- const k=(b,mm)=>mm>=1?'rain':mm>.1?'drizzle':bul(b);return{ort:1,simdi:{t:l[0].i.air_temperature,k:k(l[0].i.cloud_area_fraction,l[0].mm)},gun:Object.keys(m).slice(0,8).map(t=>{const o=m[t],s=o.map(x=>x.i.air_temperature),mm=+o.reduce((a,x)=>a+x.mm,0).toFixed(1),b=ort(o.map(x=>x.i.cloud_area_fraction)),g=o.filter(x=>x.h<7).map(x=>x.i.cloud_area_fraction);return{d:t,k:k(b,mm),gk:g.length?bul(ort(g)):'cloudy',min:Math.min(...s),max:Math.max(...s),mm,ruz:Math.max(...o.map(x=>x.i.wind_speed))*5.4}})}}
-let hc=false;async function havaAl(){if(hc||(hava&&Date.now()-hava.at<18e5))return;hc=true;const K_=KO;try{let d;try{d=await anaHava()}catch{d=await yedekHava()}hava={...d,yer:YER,at:Date.now()};if(KO!==K_){hava=null;setTimeout(havaAl,50);return}try{localStorage.setItem(HL,JSON.stringify(hava))}catch{}yenile()}catch{}finally{hc=false}}
+ const k=(b,mm)=>mm>=1?'rain':mm>.1?'drizzle':bul(b);return{ort:1,simdi:{t:l[0].i.air_temperature,k:l[0].mm>=.8?'rain':bul(l[0].i.cloud_area_fraction)},gun:Object.keys(m).slice(0,8).map(t=>{const o=m[t],s=o.map(x=>x.i.air_temperature),mm=+o.reduce((a,x)=>a+x.mm,0).toFixed(1),b=ort(o.map(x=>x.i.cloud_area_fraction)),g=o.filter(x=>x.h<7).map(x=>x.i.cloud_area_fraction);return{d:t,k:k(b,mm),gk:g.length?bul(ort(g)):'cloudy',min:Math.min(...s),max:Math.max(...s),mm,ruz:Math.max(...o.map(x=>x.i.wind_speed))*5.4}})}}
+let hc=false;async function havaAl(){if(hc||(hava&&Date.now()-hava.at<84e4))return;hc=true;const K_=KO;try{let d;try{d=await anaHava()}catch{d=await yedekHava()}hava={...d,yer:YER,at:Date.now()};if(KO!==K_){hava=null;setTimeout(havaAl,50);return}try{localStorage.setItem(HL,JSON.stringify(hava))}catch{}yenile()}catch{}finally{hc=false}}
 /* ---- yedek ---- */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-yk]');if(!b)return;if(b.dataset.yk==='al'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({plants,done,ekip})],{type:'application/json'}));a.download='bahcem-yedek.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
  else{const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.onchange=async()=>{try{const d=JSON.parse(await f.files[0].text());if(!Array.isArray(d.plants)||!d.plants.length)throw 0;const eski={plants,done,ekip};al(d);sel=null;yerel();yenile();ipucu('Yedek yüklendi.','Geri al',()=>{({plants,done,ekip}=eski);yerel();yenile()})}catch{ipucu('Bu dosya bir bahçe yedeği değil.')}};f.click()}});
@@ -305,9 +306,17 @@ function uyarilar(){const u=[],var_=t=>plants.filter(p=>t.includes(p.tur)).map(p
  if(+g.ruz>=60)u.push([a,`Kuvvetli rüzgâr, ${hs(g.ruz)} km/sa`,'Saksıları ve hafif eşyayı içeri al, çardağın hasırını bağla, söğüdün ve büyük ağaçların altında durma.']);
  if(+g.mm>=20)u.push([a,`Kuvvetli yağış, ${hs(g.mm)} mm`,'O gün hiçbir şey budanmaz. Sulamayı kapat, giderleri aç.']);
  if(+g.max>=36)u.push([a,`Aşırı sıcak, ${hs(g.max)}°`,'Sabah erken derin sula. O gün budanmaz, gübre verilmez.'])}const o=[];for(const x of u){const e=o.find(y=>y[2]===x[2]);if(e){e[3]=x[0];(e[4]=e[4]||[e[1]]).push(x[1])}else o.push([...x])}return o.map(e=>{if(!e[3])return e;const n=e[4].map(t=>[parseFloat(t.match(/-?\d+(?= mm| km|°)/)?.[0]),t]).sort((a,b)=>/düşük/.test(a[1])?a[0]-b[0]:b[0]-a[0]);return[e[0]+' – '+e[3],n[0][1],e[2]]})}
-function havaCiz(){const b=$('#hava');if(!hava||!gunler().length){b.hidden=true;return}const g=gunler()[0],u=uyarilar();b.hidden=false;b.classList.toggle('al',!!u.length);const t=hava.simdi&&Date.now()-hava.at<8*36e5?hs(hava.simdi.t):hs(g.max);b.innerHTML=`${t}°${u.length?`<i>${u.length}</i>`:''}`;b.setAttribute('aria-label',`${hava.yer}, ${t} derece, ${hk(g.k)}${u.length?', '+u.length+' uyarı':''}. Tahmini aç`)}
+/* şu anki hava: elle seçim (2 saat) ya da taze tahmin */
+const ANL={gunes:'Güneşli',bulut:'Bulutlu',yagmur:'Yağmurlu'},ANK='bahcem1an',YK=()=>KO;let elle=null;try{elle=JSON.parse(localStorage.getItem(ANK))}catch{}
+const elde=()=>!!(elle&&ANL[elle.k]&&Date.now()-elle.at<72e5);
+const suan=()=>{if(elde())return elle.k;if(!hava||!hava.simdi||Date.now()-hava.at>54e5)return'';const k=hava.simdi.k||'';return/thunder|rain|sleet|hail/.test(k)?'yagmur':/drizzle|snow|fog|^cloudy|mostly_cloudy/.test(k)?'bulut':'gunes'};
+const gunesY=()=>{const[a,b]=YK(),d=new Date(),n=(Date.now()-Date.UTC(d.getUTCFullYear(),0,0))/864e5,R_=Math.PI/180,e=-23.44*Math.cos(2*Math.PI/365*(n+10))*R_,h=((d.getUTCHours()+d.getUTCMinutes()/60+b/15-12)*15)*R_;return Math.asin(Math.sin(a*R_)*Math.sin(e)+Math.cos(a*R_)*Math.cos(e)*Math.cos(h))/R_};
+const anPanel=()=>{const k=suan(),e=elde();return`<h3>Şu an: ${k==='gunes'&&gunesY()<-1?'Açık':ANL[k]||'bilinmiyor'}</h3><p class="dim">${e?'Senin seçimin, 2 saat geçerli. Tahmine dönmek için aynı düğmeye yeniden dokun.':'Tahmine göre. Dışarısı farklıysa doğrusunu seç.'}</p><div class="acts">${Object.entries(ANL).map(([a,b])=>`<button class="btn${e&&a===k?' g':''}" data-an="${a}" aria-pressed="${e&&a===k}">${b}</button>`).join('')}</div>`};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-an]');if(!b)return;const k=b.dataset.an;elle=elde()&&elle.k===k?null:{k,at:Date.now()};try{elle?localStorage.setItem(ANK,JSON.stringify(elle)):localStorage.removeItem(ANK)}catch{}ciz(true);W3&&W3.gok()});
+setInterval(()=>W3&&W3.gok(),6e4);
+function havaCiz(){const b=$('#hava');if(!hava||!gunler().length){b.hidden=true;return}const g=gunler()[0],u=uyarilar();b.hidden=false;b.classList.toggle('al',!!u.length);const t=hava.simdi&&Date.now()-hava.at<8*36e5?hs(hava.simdi.t):hs(g.max);b.innerHTML=`${t}°${u.length?`<i>${u.length}</i>`:''}`;b.setAttribute('aria-label',`${hava.yer}, ${t} derece, ${ANL[suan()]||hk(g.k)}${u.length?', '+u.length+' uyarı':''}. Tahmini aç`)}
 function havaPanel(){const l=gunler(),u=uyarilar();if(!l.length)return'<h2>Hava durumu</h2><p>Tahmin alınamadı. İnternet gelince kendiliğinden yenilenir.</p>';const lo=Math.min(...l.map(g=>+g.min)),hi=Math.max(...l.map(g=>+g.max));
- return`<h2>${esc(hava.yer)}</h2><span class="dim">Son güncelleme: ${new Date(+hava.at).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</span>${u.length?'<h3>Dikkat</h3>'+u.map(x=>`<div class="no"><b>${esc(x[0])}: ${esc(x[1])}</b><br>${esc(x[2])}</div>`).join(''):'<p>Önümüzdeki günlerde don, fırtına ya da aşırı sıcak görünmüyor.</p>'}<h3>Günlük tahmin</h3>${l.map(g=>`<div class="row"><span style="flex:1"><b>${esc(gunAd(String(g.d)))}</b><small>${hk(g.k)} · yağış ${g.yag==null?hs(g.mm)+' mm':'%'+hs(g.yag)} · rüzgâr ${hs(g.ruz)} km/sa</small></span><span class="isi">${hs(g.min)}°<i><u style="left:${(g.min-lo)/(hi-lo||1)*100}%;right:${(hi-g.max)/(hi-lo||1)*100}%"></u></i>${hs(g.max)}°</span></div>`).join('')}<p class="dim">31 Aralık sabahı tahmin 4° iken bahçenin çevresinde kırağı vardı. Bu yüzden açık gecelerde uyarı 4 derecede başlar. Hava: <a href="https://open-meteo.com">Open-Meteo</a>, yedek <a href="https://www.met.no">MET Norway</a>.</p>`}
+ return`<h2>${esc(hava.yer)}</h2><span class="dim">Son güncelleme: ${new Date(+hava.at).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</span>${anPanel()}${u.length?'<h3>Dikkat</h3>'+u.map(x=>`<div class="no"><b>${esc(x[0])}: ${esc(x[1])}</b><br>${esc(x[2])}</div>`).join(''):'<p>Önümüzdeki günlerde don, fırtına ya da aşırı sıcak görünmüyor.</p>'}<h3>Günlük tahmin</h3>${l.map(g=>`<div class="row"><span style="flex:1"><b>${esc(gunAd(String(g.d)))}</b><small>${hk(g.k)} · yağış ${g.yag==null?hs(g.mm)+' mm':'%'+hs(g.yag)} · rüzgâr ${hs(g.ruz)} km/sa</small></span><span class="isi">${hs(g.min)}°<i><u style="left:${(g.min-lo)/(hi-lo||1)*100}%;right:${(hi-g.max)/(hi-lo||1)*100}%"></u></i>${hs(g.max)}°</span></div>`).join('')}<p class="dim">31 Aralık sabahı tahmin 4° iken bahçenin çevresinde kırağı vardı. Bu yüzden açık gecelerde uyarı 4 derecede başlar. Hava: <a href="https://open-meteo.com">Open-Meteo</a>, yedek <a href="https://www.met.no">MET Norway</a>.</p>`}
 const PK='bahcem1panel',pkay=()=>{try{localStorage.setItem(PK,JSON.stringify({l:$('#panel').classList.contains('low'),r:$('#yan').classList.contains('kap')}))}catch{}};
 try{const d=JSON.parse(localStorage.getItem(PK));if(d){$('#panel').classList.toggle('low',!!d.l);$('#yan').classList.toggle('kap',!!d.r)}}catch{}
 const pyeni=()=>{pkay();ciz(true);if(W3){W3.size();if(!sel)W3.home()}};
@@ -360,7 +369,7 @@ function sahne(){
  const C=new THREE.PerspectiveCamera(42,1,.5,400),O=new THREE.OrbitControls(C,R.domElement);
  O.enableDamping=true;O.maxPolarAngle=1.545;O.minDistance=7;O.maxDistance=110;O.autoRotate=!calm;O.autoRotateSpeed=.45;O.enablePan=false;
  $('#spin').setAttribute('aria-pressed',!calm);
- S.add(new THREE.HemisphereLight(0xdcebf0,0x9a8a58,.7));
+ const HE=new THREE.HemisphereLight(0xdcebf0,0x9a8a58,.7);S.add(HE);let an_='';
  const L=new THREE.DirectionalLight(0xffdcaa,.72);L.position.set(-34,30,24);L.castShadow=true;L.shadow.mapSize.set(mob?1024:2048,mob?1024:2048);Object.assign(L.shadow.camera,{left:-27,right:27,top:27,bottom:-27,near:5,far:110});L.shadow.bias=-.0008;L.shadow.normalBias=.05;S.add(L);
  const mt={},mat=(c,f)=>mt[c+(f||'')]||(mt[c+(f||'')]=new THREE.MeshLambertMaterial({color:c,flatShading:!!f}));
  const G={b:new THREE.BoxGeometry(1,1,1),c:new THREE.CylinderGeometry(1,1,1,12),k:new THREE.CylinderGeometry(.62,1,1,7),s:new THREE.SphereGeometry(1,12,9),cone:new THREE.ConeGeometry(1,1,14),i:new THREE.IcosahedronGeometry(1,2)};
@@ -574,9 +583,15 @@ function sahne(){
    u.h=[g.ever?1:(g.early?dokE:dok)[ay-1],g.bloom&&g.bloom[0].includes(ay)?1:0,g.fruit&&g.fruit[0].includes(ay)?1:0];if(u.yeni){u.f=[...u.h];u.yeni=0;u.zor=1}
    if(u.lm)u.hc=u.c.clone().lerp(sar,g.ever?0:ay===10?.45:ay===11?.9:0);if(u.cim)u.cim.forEach((m,i)=>m.h=new THREE.Color((g.sicak?cimS:cimR)[ay-1]).multiplyScalar(i%2?.9:1.03))});
   yer.h=new THREE.Color(yerR[ay-1]).lerp(new THREE.Color(ay===12||ay<3?0xb0a470:ay===3||ay===11?0x97a058:0x6f9a42),.55);if(ay===M0&&gunler()[0]&&kiragi(gunler()[0]))yer.h.lerp(new THREE.Color(0xeef4f4),.32);uzak.h=new THREE.Color(yerR[ay-1]).lerp(new THREE.Color(0xc9ae72),.45);
-  const s=GOK[ay===12||ay===1?0:ay===2||ay===3?1:ay<6?2:ay<9?3:4];st.style.background=`linear-gradient(${s[0]},${s[1]} ${W_>=800?34:16}%,${s[2]} ${W_>=800?60:32}%)`;
+  gok();
   tz.material.color.set(ay===2||ay===3?0xfff0f2:ay===4?0xb79ae0:ay>=10&&ay<=11?0xd08a2c:ay>=5&&ay<=9?0xffe7a0:0xffffff);tz.count=ay===12||ay===1?0:ay>=5&&ay<=9?40:nT;
   W.forEach(git)}
+ function gok(){let s=GOK[ay===12||ay===1?0:ay===2||ay===3?1:ay<6?2:ay<9?3:4].map(c=>new THREE.Color(c)),g=1;an_=ay===M0?suan():'';const kr_=(a,k)=>s.forEach((c,i)=>c.lerp(new THREE.Color(a[i]),k));
+  if(an_==='gunes')kr_(['#4f9dcb','#a9d3df','#f3dcb0'],.75);if(an_==='bulut')kr_(['#8b9aa2','#b4bdba','#cfccbd'],.85);if(an_==='yagmur')kr_(['#64747f','#8d999d','#a9aca5'],.9);
+  if(ay===M0){const y=gunesY();g=Math.max(0,Math.min(1,(y+5)/11));if(an_!=='yagmur'&&an_!=='bulut')kr_(['#6f86b0','#e0a98a','#f2b072'],Math.max(0,1-Math.abs(y-1)/6)*.7);kr_(['#0f1d33','#1f3350','#3d4f63'],(1-g)*.92)}
+  const gu=an_==='gunes'?.84:an_==='bulut'?.3:an_==='yagmur'?.16:.72,he=an_==='bulut'?.92:an_==='yagmur'?.8:.7;st.classList.toggle('gece',g<.5);L.intensity=gu*g+.34*(1-g);L.color.set(0xffdcaa).lerp(new THREE.Color(0x9fb6e0),1-g);HE.intensity=he*(.82+.18*g);HE.color.set(0xdcebf0).lerp(new THREE.Color(0x8ea6cf),1-g);S.fog.color.copy(s[2]);
+  bul.forEach((b,i)=>{b.visible=an_!=='gunes'||i<2;b.children[0].material.color.set(an_==='yagmur'?0x8f989c:an_==='bulut'?0xd3d6d3:0xfff4e2).multiplyScalar(.4+.6*g)});
+  const h=s.map(c=>'#'+c.getHexString());st.style.background=`linear-gradient(${h[0]},${h[1]} ${W_>=800?34:16}%,${h[2]} ${W_>=800?60:32}%)`}
  const saat=new THREE.Clock(),d3=new THREE.Object3D();let kr=0;
  function kare(){requestAnimationFrame(kare);const dt=Math.min(.05,saat.getDelta()),t=saat.elapsedTime,e=calm?1:Math.min(1,dt*2.6);
   if(yer.h){yer.color.lerp(yer.h,e);uzak.color.lerp(uzak.h,e)}
@@ -586,12 +601,12 @@ function sahne(){
   hasir.visible=Math.hypot(C.position.x+7.6,C.position.z-10.4)>10;
   W.forEach(w=>poz(w,t,dt));kediGit(t,dt);
   if(tz.count&&!calm){for(let i=0;i<tz.count;i++){const p=tp[i];p.y-=dt*.55;p.x+=dt*(.5+Math.sin(t+p.f)*.6);if(p.y<0){p.y=8;p.x=(Math.random()-.5)*50}d3.position.set(p.x,p.y,p.z);d3.rotation.set(t+p.f,t*.7+p.f,p.f);d3.updateMatrix();tz.setMatrixAt(i,d3.matrix)}tz.instanceMatrix.needsUpdate=true}
-  yg.visible=!calm&&ay===M0&&/rain|drizzle|thunder/.test((gunler()[0]||{}).k||'');if(yg.visible){for(let i=0;i<nY;i++){const p=yp[i];p[1]-=dt*17;if(p[1]<0)p[1]=16;d3.position.set(p[0],p[1],p[2]);d3.rotation.set(0,0,.06);d3.scale.set(.018,.55,.018);d3.updateMatrix();yg.setMatrixAt(i,d3.matrix)}yg.instanceMatrix.needsUpdate=true;d3.scale.set(1,1,1)}
+  yg.visible=!calm&&an_==='yagmur';if(yg.visible){for(let i=0;i<nY;i++){const p=yp[i];p[1]-=dt*17;if(p[1]<0)p[1]=16;d3.position.set(p[0],p[1],p[2]);d3.rotation.set(0,0,.06);d3.scale.set(.018,.55,.018);d3.updateMatrix();yg.setMatrixAt(i,d3.matrix)}yg.instanceMatrix.needsUpdate=true;d3.scale.set(1,1,1)}
   if(!calm)bul.forEach((b,i)=>{b.position.x+=dt*(.5+i*.08);if(b.position.x>100)b.position.x=-100});
   if(uc){uc.u=Math.min(1,uc.u+dt/uc.s);const k=uc.u<.5?4*uc.u**3:1-((-2*uc.u+2)**3)/2;C.position.lerpVectors(uc.p0,uc.p,k);O.target.lerpVectors(uc.t0,uc.t,k);if(uc.u>=1)uc=null}
   else if(izle){const v=V(izle.g.position.x,1.4,izle.g.position.z).sub(O.target).multiplyScalar(Math.min(1,dt*4));O.target.add(v);C.position.add(v)}
   O.update();if(kr++%2===0)etiket();R.render(S,C)}
- size();C.position.set(20,90,70);W3={dur(){O.autoRotate=false;$('#spin').setAttribute('aria-pressed',false)},sync,focus,follow,home,size};if(ready)sync();const d=uzk();kay(V(M_.x-d*.3,d*.6,d*.76),M_.clone(),3.4);kare()}
+ size();C.position.set(20,90,70);W3={dur(){O.autoRotate=false;$('#spin').setAttribute('aria-pressed',false)},gok,sync,focus,follow,home,size};if(ready)sync();const d=uzk();kay(V(M_.x-d*.3,d*.6,d*.76),M_.clone(),3.4);kare()}
 {let ku=null;const b=$('#kur');addEventListener('beforeinstallprompt',e=>{e.preventDefault();ku=e;b.hidden=false;b.textContent='Uygulama olarak kur'});b.onclick=()=>{ku&&ku.prompt();b.hidden=true}}
 if('serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({ay,tab,sel}));
